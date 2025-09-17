@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Vertretungsplan Monitor</title>
+  <style>
+    body {font-family: Arial, sans-serif; margin: 0; padding: 0; background: #fff;}
+    .day {width: 50%; float: left; border-right: 1px solid #ccc; box-sizing: border-box;
+          height: calc(100vh - 140px); overflow: hidden; position: relative;}
+    .header {padding: 4px 8px; border-bottom: 1px solid #ccc;}
+    .date {font-size: 16px; font-weight: bold; color: #d28a00;}
+    .stand {font-size: 11px; color: #333;}
+    .info {background: #f3f3f3; padding: 4px 8px; border-bottom: 1px solid #ccc; font-size: 13px; display: flex; align-items: center;}
+    .info::before {content: "\1F4AC"; margin-right: 6px;}
+    .klassen {background: #e6ecf5; padding: 3px 8px; border-bottom: 1px solid #ccc; font-size: 13px;}
+    .viewport {height: calc(100% - 80px); overflow: hidden; position: relative;}
+    table {width: 100%; border-collapse: collapse; font-size: 13px; transition: transform 0.5s ease;}
+    th {background: #f3f3f3; font-weight: bold; border: var(--line-thickness,1px) solid #fff; padding: 2px 4px; text-align: left;}
+    td {border: var(--line-thickness,1px) solid #fff; padding: 2px 4px; background: #fff;}
+    .classcell {color: #fff; font-weight: bold; text-align: center; width: 40px;}
+    #editor {display: none; padding: 6px; background: #f9f9f9; border-bottom: 1px solid #ccc; clear: both;}
+    #editor input {margin: 2px; padding: 2px; font-size: 11px;}
+    #editor button {margin: 2px; padding: 3px 6px; font-size: 11px; cursor: pointer;}
+    #toggleBtn {position: fixed; top: 5px; left: 5px; font-size: 14px; cursor: pointer; background: #eee; border: 1px solid #ccc; padding: 2px 6px; z-index: 100;}
+    #controls {position: fixed; bottom: 25px; right: 25px; background: #fff; border: 1px solid #ccc; padding: 6px; font-size: 12px; z-index: 100;}
+    #ctrlToggle {position: fixed; bottom: 5px; right: 5px; width: 14px; height: 14px; border-radius: 50%; background: #333; cursor: pointer; z-index: 101;}
+    #randToggle {position: fixed; bottom: 5px; left: 5px; width: 14px; height: 14px; border-radius: 50%; background: #2ecc71; cursor: pointer; z-index: 101;}
+  </style>
+</head>
+<body>
+  <div id="toggleBtn" onclick="toggleEditor()">≡</div>
+  <div id="editor">
+    <input type="text" id="day" placeholder="Tag (1 oder 2)">
+    <input type="text" id="klasse" placeholder="Klasse">
+    <input type="text" id="stunde" placeholder="Stunde">
+    <input type="text" id="fach" placeholder="Fach">
+    <input type="text" id="raum" placeholder="Raum">
+    <input type="text" id="lehrer" placeholder="Lehrer">
+    <input type="text" id="info" placeholder="Info">
+    <input type="text" id="text" placeholder="Vertretungstext">
+    <button onclick="addRow()">➕ Hinzufügen</button>
+    <button onclick="clearTable()">🗑 Löschen</button>
+  </div>
+  <div class="day" id="day1">
+    <div class="header">
+      <div class="date" contenteditable="true">Vertretungen: Freitag, 08.12.2017</div>
+      <div class="stand" contenteditable="true">Stand: 08.12.2017 08:00:51</div>
+    </div>
+    <div class="info" contenteditable="true">Die Cafeteria schließt heute bereits um 13:00 Uhr!</div>
+    <div class="klassen" contenteditable="true">Klassen: 06A, 06B, 06C, 06D, 06E, 07A, 07B, 07C, 08A, 08B, 08C, 08D, 08E, 09A, 09B, 09C, 10A, 10B, 10C, 10D, 11, 12, 13</div>
+    <div class="viewport"><table id="table1"><thead><tr><th>Klassen</th><th>Stunde</th><th>Fach</th><th>Raum</th><th>Lehrer</th><th>Info</th><th>Vertretungstext</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="day" id="day2">
+    <div class="header">
+      <div class="date" contenteditable="true">Vertretungen: Montag, 11.12.2017</div>
+      <div class="stand" contenteditable="true">Stand: 08.12.2017 08:00:51</div>
+    </div>
+    <div class="info" contenteditable="true">Bitte Ruhe auf den Fluren wegen Prüfungen!</div>
+    <div class="klassen" contenteditable="true">Klassen: 05A, 05D, 06A, 06B, 06C, 06D, 06E, 07A, 07B, 08A, 08B, 08C, 08D, 08E, 09A, 09B, 09C, 10A, 10B, 10C, 10D, 11, 13</div>
+    <div class="viewport"><table id="table2"><thead><tr><th>Klassen</th><th>Stunde</th><th>Fach</th><th>Raum</th><th>Lehrer</th><th>Info</th><th>Vertretungstext</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div id="controls">
+    Hellblau: <input type="color" id="hellblau" value="#6fa8dc">
+    Dunkelblau: <input type="color" id="dunkelblau" value="#134f9c">
+    Linienstärke: <input type="number" id="linienstärke" value="1" min="0" max="5">px
+    Intervall: <input type="number" id="interval" value="5" min="1">s
+    <button onclick="startScroll()">Start Scroll</button>
+    <button onclick="stopScroll()">Stop</button>
+  </div>
+  <div id="ctrlToggle" onclick="toggleControls()" title="Menü anzeigen/ausblenden"></div>
+  <div id="randToggle" onclick="runGenerator()" title="Zufallsplan generieren"></div>
+  <script>
+    function toggleEditor(){const e=document.getElementById("editor");e.style.display=(e.style.display==="block")?"none":"block";}
+    function toggleControls(){const c=document.getElementById("controls");c.style.display=(c.style.display==="block")?"none":"block";}
+    function addRow(){
+      const day=document.getElementById("day").value;if(!day)return;
+      const klasse=document.getElementById("klasse").value;
+      const stunde=document.getElementById("stunde").value;
+      const fach=document.getElementById("fach").value;
+      const raum=document.getElementById("raum").value;
+      const lehrer=document.getElementById("lehrer").value;
+      const info=document.getElementById("info").value;
+      const text=document.getElementById("text").value;
+      const tbody=document.querySelector("#table"+day+" tbody");
+      const row=document.createElement("tr");
+      row.innerHTML=`<td>${klasse}</td><td>${stunde}</td><td>${fach}</td><td>${raum}</td><td>${lehrer}</td><td>${info}</td><td>${text}</td>`;
+      tbody.appendChild(row);
+    }
+    function clearTable(){const day=document.getElementById("day").value;if(!day)return;document.querySelector("#table"+day+" tbody").innerHTML="";}
+
+    // Scrollen
+    let scrollTimers={1:null,2:null};
+    function startScroll(){
+      stopScroll();
+      const interval=parseInt(document.getElementById("interval").value)*1000;
+      [1,2].forEach(day=>{
+        const tbody=document.querySelector("#table"+day+" tbody");
+        const vp=document.querySelector("#day"+day+" .viewport");
+        if(tbody.rows.length===0)return;
+        const rowHeight=tbody.rows[0].offsetHeight;
+        const rowsPerPage=Math.floor(vp.clientHeight/rowHeight);
+        let page=0;
+        scrollTimers[day]=setInterval(()=>{
+          page=(page+1)%Math.ceil(tbody.rows.length/rowsPerPage);
+          document.querySelector("#table"+day).style.transform=`translateY(-${page*rowsPerPage*rowHeight}px)`;
+        },interval);
+      });
+    }
+    function stopScroll(){[1,2].forEach(day=>{clearInterval(scrollTimers[day]);scrollTimers[day]=null;});}
+    document.getElementById("linienstärke").addEventListener("input",(e)=>{document.documentElement.style.setProperty("--line-thickness",e.target.value+"px");});
+
+    // Zufallsgenerator
+    const teachers=["Ab","Bm","Br","Bi","Bu","Cw","De","Dd","Di","Ek","Fi","Hs","He","Hn","Hu","Ja","Ka","Kw","Po","Rh"];
+    function buildRooms(){let r=[];["A","B"].forEach(b=>{let ranges=b==="A"?[[101,114],[201,214],[301,314]]:[[101,109],[201,209],[301,309]];ranges.forEach(rg=>{for(let n=rg[0];n<=rg[1];n++)r.push(b+n);});});return r;}
+    const rooms=buildRooms();
+    function randInt(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+    function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+    function runGenerator(){
+      [1,2].forEach(day=>{
+        const tbody=document.querySelector("#table"+day+" tbody");
+        tbody.innerHTML="";
+        let colorToggle=0;
+        for(let grade=5;grade<=10;grade++){
+          let total=randInt(2,5);
+          let dist=distribute(total,3);
+          ["A","B","C"].forEach((s,ci)=>{
+            let cnt=dist[ci];if(cnt<=0)return;
+            let klasse=(grade<10?"0"+grade:grade)+s;
+            let color=(colorToggle%2===0)?document.getElementById("hellblau").value:document.getElementById("dunkelblau").value;
+            colorToggle++;
+            for(let i=0;i<cnt;i++){
+              let typeRand=Math.random();
+              let fach=""; let raum=""; let lehrer=""; let info=""; let text="";
+              const oldRoom=pick(rooms);
+              if(typeRand<0.15){
+                lehrer="<b>OVL</b>";raum=oldRoom;if(Math.random()<0.25)info="SuS haben Aufgaben";
+              }else if(typeRand<0.5){
+                lehrer="<b>"+pick(teachers)+"</b>";raum=oldRoom;
+              }else{
+                let newRoom=pick(rooms.filter(x=>x!==oldRoom));
+                raum="<b>"+newRoom+"</b>("+oldRoom+")";
+              }
+              const stunde=randInt(1,8);
+              const row=document.createElement("tr");
+              row.innerHTML=`<td style="background:${color};color:#fff;font-weight:bold;">${klasse}</td>
+                             <td>${stunde}</td><td>${fach}</td><td>${raum}</td><td>${lehrer}</td><td>${info}</td><td>${text}</td>`;
+              tbody.appendChild(row);
+            }
+          });
+        }
+      });
+    }
+    function distribute(total,parts){
+      let cuts=[0];
+      for(let i=0;i<parts-1;i++)cuts.push(randInt(0,total));
+      cuts.push(total);cuts.sort((a,b)=>a-b);
+      let res=[];
+      for(let i=1;i<cuts.length;i++)res.push(cuts[i]-cuts[i-1]);
+      return res;
+    }
+  </script>
+</body>
+</html>
